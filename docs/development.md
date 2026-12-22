@@ -19,8 +19,6 @@ uv pip install --prerelease=allow -e ".[test]"
 .venv/bin/pytest tests/
 ```
 
-@@TESTS@@
-
 `tests/e2e/` runs a node in process with `hivescope`, which the `test` extra installs.
 
 ## Branches and releases
