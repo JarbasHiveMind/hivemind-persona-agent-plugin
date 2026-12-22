@@ -19,7 +19,7 @@ The plugin registers as `hivemind-persona-agent-plugin` in the `hivemind.agent.p
     "module": "hivemind-persona-agent-plugin",
     "hivemind-persona-agent-plugin": {
       "persona": {
-        "name": "Kitchen Assistant",
+        "name": "MyAssistant",
         "solvers": [
           "ovos-chat-openai-plugin"
         ],

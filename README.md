@@ -23,7 +23,7 @@ This quickstart needs an OpenAI-compatible chat endpoint. Save the persona as `~
 
 ```json
 {
-  "name": "Kitchen Assistant",
+  "name": "MyAssistant",
   "solvers": ["ovos-chat-openai-plugin"],
   "ovos-chat-openai-plugin": {
     "api_url": "http://localhost:8000/v1",
