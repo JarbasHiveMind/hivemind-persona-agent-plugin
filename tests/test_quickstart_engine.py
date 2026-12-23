@@ -16,7 +16,7 @@ def quickstart_persona() -> dict:
 
 def test_quickstart_engine_is_a_direct_dependency():
     engine = quickstart_persona()["solvers"][0]
-    providers = {ep.dist.name.replace("_", "-") for ep in entry_points() if ep.name == engine}
+    providers = {ep.dist.name.replace("_", "-") for ep in entry_points(name=engine)}
     declared = {re.match(r"[\w.-]+", r)[0]
                 for r in requires("hivemind-persona-agent-plugin")
                 if "extra ==" not in r}
