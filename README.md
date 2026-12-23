@@ -19,7 +19,7 @@ uv pip install --prerelease=allow hivemind-core hivemind-persona-agent-plugin
 
 Use Python 3.11 or later, because hivemind-core needs it.
 
-Keep `--prerelease=allow`. Without it, the installer takes the stable releases. The stable hivemind-core 4.0.0 does not start with `bitstring` 5 or later. The stable 0.0.1 of the plugin is not what these pages describe.
+Keep `--prerelease=allow`, because the stable releases do not work. The stable hivemind-core 4.0.0 does not start with `bitstring` 5 or later. The stable 0.0.1 of the plugin needs a prerelease of `hivemind-bus-client`, and it is not what these pages describe.
 
 ## Quickstart
 

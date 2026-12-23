@@ -88,7 +88,7 @@ When no plugin of the persona gives an answer, for example with the endpoint dow
 speak: The persona could not answer.
 ```
 
-The server log names the plugin that failed. A failure inside the agent plugin is spoken as `Error contacting persona:` and the error.
+The server log names the class of the plugin that failed, for example `OpenAIChatEngine` for `ovos-chat-openai-plugin`. A failure inside the agent plugin is spoken as `Error contacting persona:` and the error.
 
 A `QUERY` is declined. The server can then pass it upstream. A server with no upstream ends it, and `query.py` prints:
 
