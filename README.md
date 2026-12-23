@@ -1,6 +1,6 @@
 # hivemind-persona-agent-plugin
 <!-- agent-hint
-covers: what the plugin does, how to install it and one full round trip
+covers: what the plugin does, how to install it and how to ask the first question
 source: hivemind_persona_agent_plugin/__init__.py, pyproject.toml
 generated: no
 verify: python3 -c 'import re,json,pathlib;t=pathlib.Path("README.md").read_text();[json.loads(b) for b in re.findall(r"^```json\n(.*?)^```",t,re.S|re.M)];[compile(b,"x","exec") for b in re.findall(r"^```python\n(.*?)^```",t,re.S|re.M)]' && grep -q 'hivemind.agent.protocol' pyproject.toml
@@ -12,10 +12,14 @@ see: docs/index.md
 ## Install
 
 ```bash
+uv venv
+. .venv/bin/activate
 uv pip install --prerelease=allow hivemind-core hivemind-persona-agent-plugin
 ```
 
-The plugin needs Python 3.10 or later. Without `--prerelease=allow` you get hivemind-core 4.0.0 and version 0.0.1 of the plugin, which these pages do not describe.
+Use Python 3.11 or later, because hivemind-core needs it.
+
+Keep `--prerelease=allow`. Without it, the installer takes the stable releases. The stable hivemind-core 4.0.0 does not start with `bitstring` 5 or later. The stable 0.0.1 of the plugin is not what these pages describe.
 
 ## Quickstart
 
@@ -46,14 +50,20 @@ Select the plugin in `~/.config/hivemind-core/server.json`:
 }
 ```
 
-Add a client, save its identity, and start the node. `add-client` prints the access key and the password.
+Add a client. A client can send only the message types that you allow, so name them with `--allow`. The command prints the access key and the password.
 
 ```bash
 hivemind-core add-client --name kitchen \
     --allow recognizer_loop:utterance --allow ovos.utterance.handle
-hivemind-client --app demo set-identity --key <access key> --password <password> \
-    --host ws://127.0.0.1 --port 5678
 hivemind-core listen
+```
+
+Open a second terminal and activate the same venv. Save the identity of the client. Put the printed values in place of `ACCESS_KEY` and `PASSWORD`:
+
+```bash
+. .venv/bin/activate
+hivemind-client --app demo set-identity --key ACCESS_KEY --password PASSWORD \
+    --host ws://127.0.0.1 --port 5678
 ```
 
 Save this as `ask.py`:
@@ -81,17 +91,15 @@ for text in sys.argv[1:]:
 client.close()
 ```
 
-The output below is from a run against a stand-in endpoint that repeats the question and counts the questions of the conversation.
+Run it with one or more questions:
 
-```console
-$ python ask.py "what is a mesh" "and a satellite"
-speak: You asked: what is a mesh.
-speak: This is question 1 of the conversation.
-speak: You asked: and a satellite.
-speak: This is question 2 of the conversation.
+```bash
+python ask.py "what is a mesh" "and a satellite"
 ```
 
-The script has its own identity, under `~/.config/hivemind/demo/`. The client also writes log lines, which are not shown.
+The script prints a `speak:` line for each sentence of an answer. The two questions share one session, so the persona sees the first question when it answers the second.
+
+The script has its own identity, under `~/.config/hivemind/demo/`.
 
 ## Documentation
 
@@ -102,6 +110,7 @@ The script has its own identity, under `~/.config/hivemind/demo/`. The client al
 | [Message flow](docs/message-flow.md) | how utterances and `QUERY` messages are answered, and what a failure sounds like |
 | [Access](docs/access.md) | what a client may send |
 | [Development](docs/development.md) | tests and releases |
+| [Persona server](https://jarbashivemind.github.io/HiveMind-community-docs/server/persona-server/) | this plugin in the HiveMind community docs |
 
 ## License
 

@@ -9,21 +9,27 @@ see: ../README.md
 
 The plugin makes hivemind-core answer its clients with a persona.
 
+```mermaid
+flowchart LR
+    C[client] -->|utterance| H[hivemind-core]
+    H --> P[this plugin]
+    P --> L[persona]
+    L -->|sentences| P
+    P -->|speak| C
+```
+
 ## Quickstart
 
-With a persona file and the `agent_protocol` block of the [README](../README.md#quickstart):
+Make a venv, a persona file and the `agent_protocol` block as the [README](../README.md#quickstart) shows. Then install and start the server:
 
 ```bash
 uv pip install --prerelease=allow hivemind-core hivemind-persona-agent-plugin
 hivemind-core listen
 ```
 
-The log names the plugin:
+The server log holds the message `Agent protocol: PersonaAgentProtocol` when the plugin loads. It holds `hivemind-core service ready!` when the server is ready.
 
-```text
-Agent protocol: PersonaAgentProtocol
-hivemind-core service ready!
-```
+A client must have an identity and a permission to send utterances. The [README](../README.md#quickstart) shows both steps and a script that asks a question.
 
 ## Pages
 

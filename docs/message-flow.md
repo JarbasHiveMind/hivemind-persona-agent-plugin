@@ -11,7 +11,7 @@ This page follows a question from a client to the persona and back.
 
 ## Utterances
 
-A client sends a `BUS` message of type `recognizer_loop:utterance` (`hivemind-client terminal`) or `ovos.utterance.handle` (a voice satellite can send it). hivemind-core puts it on the plugin's in-process bus. The plugin sends one `speak` for each sentence, then `ovos.utterance.handled`.
+A client sends a `BUS` message of type `recognizer_loop:utterance` (`hivemind-client terminal`) or `ovos.utterance.handle` (a voice satellite can send it). hivemind-core puts it on the plugin's in-process bus. The plugin sends one `speak` for each sentence, then `ovos.utterance.handled`. The plugin works on text only. It does no speech recognition and no speech synthesis.
 
 ```mermaid
 sequenceDiagram
@@ -34,7 +34,7 @@ sequenceDiagram
 
 ## QUERY and CASCADE
 
-A `QUERY` or `CASCADE` has no session, so the persona answers it with no history. Each sentence is one chunk, and `hive.query.complete` ends the answer. Save this as `query.py`, next to the `ask.py` of the [README](../README.md#quickstart):
+For a `QUERY` or a `CASCADE`, hivemind-core gives the plugin no session id, so the persona answers with no history. Each sentence is one chunk, and `hive.query.complete` ends the answer. The client needs the permissions in [Access](access.md). Save this as `query.py`, next to the `ask.py` of the [README](../README.md#quickstart):
 
 ```python
 import sys
@@ -72,24 +72,25 @@ done.wait(30)
 client.close()
 ```
 
-```console
-$ python query.py "what is a mesh"
-speak: You asked: what is a mesh.
-speak: This is question 1 of the conversation.
-hive.query.complete 
+Run it with one question:
+
+```bash
+python query.py "what is a mesh"
 ```
 
-This output is also from a run against the stand-in endpoint.
+The script prints a `speak:` line for each sentence, then `hive.query.complete`.
 
 ## When the persona cannot answer
 
-With the endpoint down, an utterance gets one spoken sentence:
+When no plugin of the persona gives an answer, for example with the endpoint down, an utterance gets one spoken sentence. With `ask.py`, it prints as:
 
 ```text
 speak: The persona could not answer.
 ```
 
-A `QUERY` is declined. The node can then pass it upstream. A node with no upstream ends it:
+The server log names the plugin that failed. A failure inside the agent plugin is spoken as `Error contacting persona:` and the error.
+
+A `QUERY` is declined. The server can then pass it upstream. A server with no upstream ends it, and `query.py` prints:
 
 ```text
 hive.query.timeout no_answer
@@ -97,7 +98,7 @@ hive.query.timeout no_answer
 
 ## A limit of old ovos-utils releases
 
-With ovos-utils 0.15.5a1, an utterance in the session `default` is answered twice. ovos-utils 0.15.6a1 and later answer it once. Only an administrator client can use that session.
+With ovos-utils 0.12.0a1 to 0.15.5a1, an utterance in the session `default` is answered twice. ovos-utils 0.15.6a1 and later answer it once. Only an administrator client can use that session.
 
 ---
 [← Configuration](configuration.md) · [Home](index.md) · [Access →](access.md)

@@ -15,11 +15,13 @@ This page is for a change to the plugin itself.
 git clone https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin
 cd hivemind-persona-agent-plugin
 uv venv
-uv pip install --prerelease=allow -e ".[test]"
+uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
 .venv/bin/pytest tests/
 ```
 
-`tests/e2e/` runs a node in process with `hivescope`, which the `test` extra installs.
+`tests/e2e/` runs a server in process with `hivescope`, which the `test` extra installs.
+
+Some tests load the persona of the [README](../README.md#quickstart). Keep its name `MyAssistant` and its engine `ovos-chat-openai-plugin`.
 
 ## Branches and releases
 

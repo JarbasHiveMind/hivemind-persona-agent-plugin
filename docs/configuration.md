@@ -45,17 +45,28 @@ The plugin reads the file at start. Restart `hivemind-core` after a change. With
 | Field | Effect |
 | :--- | :--- |
 | `name` | name of the persona; `HiveMind Persona` when absent |
-| `solvers` or `handlers` | plugin names, in the order to try them; at least one |
+| `solvers` or `handlers` | plugin names, in the order to try them; at least one; `handlers` wins when both are set |
 | `<plugin name>` | the settings of that plugin |
 | `memory_module` | memory plugin; `ovos-agents-short-term-memory-plugin` when absent, `""` for no memory |
 
 The first plugin that gives an answer ends the search. A name that is not installed stops the start.
 
-`ovos-chat-openai-plugin` comes with `ovos-persona`. It reads `api_url` (default `https://api.openai.com/v1`), `key`, `model`, `system_prompt`, `max_tokens` (default 300) and `temperature` (default 0.5). Set `api_url` for a local server.
+The plugin installs `ovos-openai-plugin`, which provides `ovos-chat-openai-plugin`. Its settings include these:
+
+| Setting | Default |
+| :--- | :--- |
+| `api_url` | `https://api.openai.com/v1` |
+| `key` | none |
+| `model` | `gpt-4o-mini` |
+| `system_prompt` | none |
+| `max_tokens` | 300 |
+| `temperature` | 0.5 |
+
+Set `api_url` for a local server.
 
 ## Conversation history
 
-The persona keeps a history for each session of a client, so a follow-up question sees the earlier turns. The default memory plugin keeps the last 5 messages of a session, in memory. A restart of `hivemind-core` clears it. To keep more, add its settings to the persona file:
+The persona keeps a history for each session id, so a follow-up question in that session sees the earlier turns. The default memory plugin keeps the last 5 messages of a session, in memory. A restart of `hivemind-core` clears it. A memory plugin that is not installed gives a warning, and the persona then runs with no memory. To keep more messages, add the settings of the memory plugin to the persona file:
 
 ```json
 {

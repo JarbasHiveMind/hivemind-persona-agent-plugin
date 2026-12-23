@@ -5,7 +5,7 @@ An agent protocol of hivemind-core that answers with an ovos-persona, with no OV
 ## Map
 
 - `hivemind_persona_agent_plugin/__init__.py`: `PersonaAgentProtocol` (utterances, `QUERY`, delivery to peers).
-- `tests/`: unit tests; `tests/e2e/` runs a node in process.
+- `tests/`: unit tests; `tests/e2e/` runs a server in process.
 - `docs/`: start at `docs/index.md`.
 
 ## Set up and test
@@ -13,16 +13,17 @@ An agent protocol of hivemind-core that answers with an ovos-persona, with no OV
 Use your own venv in the clone, never a shared one.
 
 ```bash
-uv venv && uv pip install --prerelease=allow -e ".[test]"
+uv venv && uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
 .venv/bin/pytest tests/
 ```
 
 ## Rules
 
-- `natural_language_query` is a generator and always ends with `None`, also after an error. A `None` as the first item declines the query.
+- `natural_language_query` is a generator and ends with `None`, also when the persona raises. A `None` as the first item declines the query.
 - Utterances of one session are answered in order, and a waiting utterance holds no worker.
 - A message whose `source` is a connected peer is a request. Never send it back.
 - Keep both forms of the `persona` setting: a path and an object.
+- Tests load the persona of the README quickstart. Keep its name `MyAssistant`. Its engine must come from a direct dependency of the plugin.
 - Do not add access control here. It belongs to hivemind-core and its policy plugins.
 
 ## Contributions
