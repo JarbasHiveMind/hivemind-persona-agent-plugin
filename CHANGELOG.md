@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.8a1](https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin/tree/0.0.8a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin/compare/0.0.7a1...0.0.8a1)
+
+**Merged pull requests:**
+
+- fix: declare the engine that the README quickstart uses [\#34](https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin/pull/34) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.7a1](https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin/tree/0.0.7a1) (2026-11-13)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin/compare/0.0.6a1...0.0.7a1)
