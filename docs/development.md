@@ -25,7 +25,7 @@ Some tests load the persona of the [README](../README.md#quickstart). Keep its n
 
 ## Branches and releases
 
-Open a pull request against `dev`. A merge to `dev` publishes an alpha to PyPI and proposes the stable release. A push to `master` publishes a stable release. The workflows write `version.py`.
+Open a pull request against `dev`. A merge to `dev` publishes an alpha to PyPI and proposes the stable release. A merge that changes only documentation does neither. A push to `master` publishes a stable release. The workflows write `version.py`.
 
 ---
 [← Access](access.md) · [Home](index.md)
