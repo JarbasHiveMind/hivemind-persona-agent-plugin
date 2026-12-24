@@ -1,45 +1,29 @@
 # hivemind-persona-agent-plugin
+<!-- agent-hint
+covers: what the plugin does, how to install it and how to ask the first question
+source: hivemind_persona_agent_plugin/__init__.py, pyproject.toml
+generated: no
+verify: python3 -c 'import re,json,pathlib;t=pathlib.Path("README.md").read_text();[json.loads(b) for b in re.findall(r"^```json\n(.*?)^```",t,re.S|re.M)];[compile(b,"x","exec") for b in re.findall(r"^```python\n(.*?)^```",t,re.S|re.M)]' && grep -q 'hivemind.agent.protocol' pyproject.toml
+see: docs/index.md
+-->
 
-An [ovos-persona](https://github.com/OpenVoiceOS/ovos-persona) agent protocol for
-[HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core). The hub answers
-natural-language utterances from an LLM or solver persona instead of a full OVOS skills
-stack.
-
-Unlike the default `hivemind-ovos-agent-plugin`, this agent needs no OVOS skills stack
-and no messagebus service. It answers directly from the configured persona. It answers
-three kinds of message:
-
-- A `BUS` `recognizer_loop:utterance`, the message that `hivemind-client terminal` sends.
-- A `BUS` `ovos.utterance.handle`, the message that a voice satellite sends.
-- A `QUERY` or `CASCADE`.
-
-The answer comes back sentence by sentence, so a satellite can start speaking before
-generation finishes.
+`hivemind-persona-agent-plugin` plugs into [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) and answers for it: the answers come from an [ovos-persona](https://github.com/OpenVoiceOS/ovos-persona), a language model or another chat plugin, with no OVOS skills and no message bus service.
 
 ## Install
 
 ```bash
+uv venv
+. .venv/bin/activate
 uv pip install --prerelease=allow hivemind-core hivemind-persona-agent-plugin
 ```
 
-The plugin needs a hivemind-core alpha, so the install allows prereleases. A stable
-`hivemind-core` resolves to 4.0.0, which conflicts with the plugin.
+Use Python 3.11 or later, because hivemind-core needs it.
 
-Or from source:
-
-```bash
-git clone https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin
-cd hivemind-persona-agent-plugin
-uv pip install --prerelease=allow hivemind-core -e .
-```
+Keep `--prerelease=allow`, because the stable releases do not work. The stable hivemind-core 4.0.0 does not start with `bitstring` 5 or later. The stable 0.0.1 of the plugin needs a prerelease of `hivemind-bus-client`, and it is not what these pages describe.
 
 ## Quickstart
 
-### 1. Create a persona file
-
-`ovos-persona` personas are JSON files. The `solvers` list holds plugin names. Each
-plugin reads its settings from the key of the same name. Here is a minimal LLM-backed
-persona:
+This quickstart needs an OpenAI-compatible chat endpoint. Save the persona as `~/.config/ovos_persona/persona.json`, with the address and model of your endpoint:
 
 ```json
 {
@@ -53,12 +37,7 @@ persona:
 }
 ```
 
-Save it to `~/.config/ovos_persona/persona.json`, or any path. You reference the path
-in the config below.
-
-### 2. Configure hivemind-core
-
-Edit `~/.config/hivemind-core/server.json`:
+Select the plugin in `~/.config/hivemind-core/server.json`:
 
 ```json
 {
@@ -71,78 +50,67 @@ Edit `~/.config/hivemind-core/server.json`:
 }
 ```
 
-The `persona` value can be either:
-- a path to a persona JSON file (string, `~` expands), or
-- an inline persona config dict.
-
-### 3. Start hivemind-core
+Add a client. A client can send only the message types that you allow, so name them with `--allow`. The command prints the access key and the password.
 
 ```bash
+hivemind-core add-client --name kitchen \
+    --allow recognizer_loop:utterance --allow ovos.utterance.handle
 hivemind-core listen
 ```
 
-### 4. Allow the utterance topics for the satellite
-
-A satellite can send only the message types its credential allows. Allow both
-utterance topics. A voice satellite sends `ovos.utterance.handle`, and
-`hivemind-client terminal` sends `recognizer_loop:utterance`. If a topic is not
-allowed, the hub replies with `hive.policy.denied` and code `acl_disallowed_type`.
+Open a second terminal and activate the same venv. Save the identity of the client. Put the printed values in place of `ACCESS_KEY` and `PASSWORD`:
 
 ```bash
-hivemind-core add-client --name sat --access-key satkey --password "$(openssl rand -hex 16)" \
-    --allow recognizer_loop:utterance --allow ovos.utterance.handle
+. .venv/bin/activate
+hivemind-client --app demo set-identity --key ACCESS_KEY --password PASSWORD \
+    --host ws://127.0.0.1 --port 5678
 ```
 
-The command prints the credentials. hivemind-core refuses a guessable password, so
-use a generated one, and copy it to the satellite.
+Save this as `ask.py`:
 
-Satellites that connect to this hub receive answers from the persona as `speak`
-messages, followed by `ovos.utterance.handled`.
+```python
+import sys
+import threading
 
-## Configuration
+from hivemind_bus_client.client import HiveMessageBusClient
+from hivemind_bus_client.identity import NodeIdentity
+from ovos_bus_client.message import Message
 
-All keys live under `"hivemind-persona-agent-plugin"` in `server.json`.
+client = HiveMessageBusClient(identity=NodeIdentity(app_name="demo", shared_fallback=False))
+done = threading.Event()
+client.on_mycroft("speak", lambda m: print("speak:", m.data["utterance"]))
+client.on_mycroft("ovos.utterance.handled", lambda m: done.set())
+client.on_mycroft("hive.policy.denied", lambda m: (print("denied:", m.data["code"]), done.set()))
+client.connect()
+client.wait_for_handshake()
+for text in sys.argv[1:]:
+    done.clear()
+    client.emit_mycroft(Message("recognizer_loop:utterance",
+                                {"utterances": [text], "lang": "en-US"}))
+    done.wait(30)
+client.close()
+```
 
-| Key       | Type           | Required | Description                                          |
-|-----------|----------------|----------|------------------------------------------------------|
-| `persona` | string or dict | yes      | Path to a persona JSON file, or an inline persona config. |
+Run it with one or more questions:
 
-## How utterances are answered
+```bash
+python ask.py "what is a mesh" "and a satellite"
+```
 
-A `BUS` utterance reaches the agent bus. The plugin builds the conversation from the
-persona memory for the satellite's session, calls `Persona.stream`, and emits one
-`speak` reply per sentence, then `ovos.utterance.handled`. hivemind-core does not
-listen on the agent bus, so the plugin sends each reply to the peer named in its
-`destination`. Utterances of one session are answered one at a time, in arrival order, and a follow-up
-question sees the earlier turns of that session. A persona that fails or has no
-answer gets a spoken error sentence. A blank utterance is not sent to the persona.
+The script prints a `speak:` line for each sentence of an answer. The two questions share one session, so the persona sees the first question when it answers the second.
 
-A `QUERY` or `CASCADE` calls `natural_language_query(utterance, lang)` on the agent.
-The plugin yields each sentence as a chunk. A query carries no session, so the
-persona answers each one on its own. If the persona fails or has no answer, the plugin
-yields only the `None` sentinel. That is a decline: the hub escalates the query
-upstream, and at the top of the chain the originator receives `hive.query.timeout` with
-`error: "no_answer"`. After an answer, the sentinel makes the hub send
-`hive.query.complete`.
-
-See [`docs/query_flow.md`](docs/query_flow.md) for a detailed trace.
+The script has its own identity, under `~/.config/hivemind/demo/`.
 
 ## Documentation
 
-- [`docs/query_flow.md`](docs/query_flow.md): how a query travels from satellite to
-  persona and back.
-- [`docs/configuration.md`](docs/configuration.md): configuration reference.
-- [`docs/persona_format.md`](docs/persona_format.md): how to write and configure an
-  ovos-persona file.
-
-## Related projects
-
-- [ovos-persona](https://github.com/OpenVoiceOS/ovos-persona): the solver-chain
-  persona engine this plugin calls.
-- [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core): the hub that
-  loads this plugin.
-- [hivemind-ovos-agent-plugin](https://github.com/JarbasHiveMind/hivemind-ovos-agent-plugin):
-  the default agent protocol, backed by a full OVOS skills stack.
+| Page | What you get there |
+| :--- | :--- |
+| [Index](docs/index.md) | a short start and the reading order |
+| [Configuration](docs/configuration.md) | the persona file, its settings and the conversation history |
+| [Message flow](docs/message-flow.md) | how utterances and `QUERY` messages are answered, and what a failure sounds like |
+| [Access](docs/access.md) | what a client may send |
+| [Development](docs/development.md) | tests and releases |
+| [Persona server](https://jarbashivemind.github.io/HiveMind-community-docs/server/persona-server/) | this plugin in the HiveMind community docs |
 
 ## License
 
